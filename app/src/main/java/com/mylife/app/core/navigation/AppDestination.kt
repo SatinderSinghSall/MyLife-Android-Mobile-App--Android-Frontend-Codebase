@@ -41,8 +41,12 @@ object AppDestination {
     const val GOAL_DETAIL = "goal_detail"
 
     const val NOTES = "notes"
+    const val NOTE_CREATE = "note_create"
     const val JOURNAL = "journal"
+    const val JOURNAL_CREATE = "journal_create"
     const val DOCUMENTS = "documents"
+    const val DOCUMENT_UPLOAD = "document_upload"
+    const val DOCUMENT_DETAIL = "document_detail"
     const val NOTIFICATIONS = "notifications"
     const val PROFILE = "profile"
     const val EDIT_PROFILE = "edit_profile"

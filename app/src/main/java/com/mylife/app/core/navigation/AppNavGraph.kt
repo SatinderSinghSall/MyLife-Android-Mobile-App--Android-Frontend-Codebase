@@ -75,6 +75,21 @@ import com.mylife.app.feature.profile.presentation.screens.EditProfileScreen
 import com.mylife.app.feature.profile.presentation.viewmodel.ProfileViewModel
 import com.mylife.app.feature.settings.ui.SettingsScreen
 
+import com.mylife.app.feature.notes.NotesScreen
+import com.mylife.app.feature.notes.data.model.NoteDto
+import com.mylife.app.feature.notes.NoteCreateEditScreen
+
+import com.mylife.app.feature.journal.JournalScreen
+import com.mylife.app.feature.journal.JournalCreateEditScreen
+import com.mylife.app.feature.journal.JournalViewModel
+import com.mylife.app.feature.journal.data.model.JournalDto
+
+import com.mylife.app.feature.documents.presentation.DocumentScreen
+import com.mylife.app.feature.documents.presentation.DocumentViewModel
+import com.mylife.app.feature.documents.presentation.DocumentUploadScreen
+import com.mylife.app.feature.documents.data.model.DocumentDto
+import com.mylife.app.feature.documents.presentation.DocumentDetailScreen
+
 import com.mylife.app.feature.devices.presentation.DevicesScreen
 import com.mylife.app.feature.devices.presentation.SessionsScreen
 
@@ -145,6 +160,18 @@ fun AppNavGraph(
 
     var transactionToView by remember {
         mutableStateOf<FinanceTransactionDto?>(null)
+    }
+
+    var noteToEdit by remember {
+        mutableStateOf<NoteDto?>(null)
+    }
+
+    var journalToEdit by remember {
+        mutableStateOf<JournalDto?>(null)
+    }
+
+    var documentToView by remember {
+        mutableStateOf<DocumentDto?>(null)
     }
 
     LaunchedEffect(Unit) {
@@ -840,23 +867,197 @@ fun AppNavGraph(
         }
 
         composable(AppDestination.NOTES) {
-            AdditionalModuleScreen(
-                title = "Notes",
+            MainAppScaffold(
+                currentRoute = AppDestination.MORE,
                 navController = navController
+            ) {
+                NotesScreen(
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+                    onAddNoteClick = {
+                        noteToEdit = null
+                        navController.navigate(AppDestination.NOTE_CREATE)
+                    },
+                    onEditNoteClick = { note ->
+                        noteToEdit = note
+                        navController.navigate(AppDestination.NOTE_CREATE)
+                    }
+                )
+            }
+        }
+
+        composable(AppDestination.NOTE_CREATE) {
+            NoteCreateEditScreen(
+                note = noteToEdit,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onSaved = {
+                    noteToEdit = null
+                    navController.popBackStack()
+                }
             )
         }
 
+        // JOURNAL
         composable(AppDestination.JOURNAL) {
-            AdditionalModuleScreen(
-                title = "Journal",
+
+            val journalViewModel: JournalViewModel = hiltViewModel()
+            val journalState by journalViewModel.uiState.collectAsState()
+
+            MainAppScaffold(
+                currentRoute = AppDestination.MORE,
                 navController = navController
+            ) {
+                JournalScreen(
+                    state = journalState,
+
+                    onSearchChange = { query ->
+                        journalViewModel.search(query)
+                    },
+
+                    onSearch = {
+                        journalViewModel.submitSearch()
+                    },
+
+                    onMoodSelected = { mood ->
+                        journalViewModel.setMood(mood)
+                    },
+
+                    onSortChange = { sort ->
+                        journalViewModel.setSortOrder(sort)
+                    },
+
+                    onRefresh = {
+                        journalViewModel.refresh()
+                    },
+
+                    onLoadMore = {
+                        journalViewModel.loadMore()
+                    },
+
+                    onEntryClick = { entry ->
+                        journalToEdit = entry
+                        navController.navigate(AppDestination.JOURNAL_CREATE)
+                    },
+
+                    onAddClick = {
+                        journalToEdit = null
+                        navController.navigate(AppDestination.JOURNAL_CREATE)
+                    },
+
+                    onRetry = {
+                        journalViewModel.loadEntries()
+                    }
+                )
+            }
+        }
+
+        // CREATE OR EDIT JOURNAL ENTRY
+        composable(AppDestination.JOURNAL_CREATE) {
+
+            // Reuse the Journal screen's ViewModel.
+            val journalEntry = remember {
+                navController.getBackStackEntry(AppDestination.JOURNAL)
+            }
+
+            val journalViewModel: JournalViewModel =
+                hiltViewModel(journalEntry)
+
+            JournalCreateEditScreen(
+                entry = journalToEdit,
+                viewModel = journalViewModel,
+
+                onBackClick = {
+                    journalToEdit = null
+                    navController.popBackStack()
+                },
+
+                onSaved = {
+                    journalToEdit = null
+                    navController.popBackStack()
+                }
             )
         }
 
+        // DOCUMENTS
         composable(AppDestination.DOCUMENTS) {
-            AdditionalModuleScreen(
-                title = "Documents",
+
+            val documentViewModel: DocumentViewModel = hiltViewModel()
+
+            MainAppScaffold(
+                currentRoute = AppDestination.MORE,
                 navController = navController
+            ) {
+                DocumentScreen(
+                    viewModel = documentViewModel,
+
+                    onUploadClick = {
+                        navController.navigate(AppDestination.DOCUMENT_UPLOAD)
+                    },
+
+                    onDocumentClick = { document ->
+                        documentToView = document
+                        navController.navigate(AppDestination.DOCUMENT_DETAIL)
+                    }
+                )
+            }
+        }
+
+        // DOCUMENT DETAIL
+        composable(AppDestination.DOCUMENT_DETAIL) {
+
+            val documentsEntry = remember {
+                navController.getBackStackEntry(AppDestination.DOCUMENTS)
+            }
+
+            val documentViewModel: DocumentViewModel =
+                hiltViewModel(documentsEntry)
+
+            documentToView?.let { document ->
+
+                DocumentDetailScreen(
+                    document = document,
+                    viewModel = documentViewModel,
+
+                    onBackClick = {
+                        documentToView = null
+                        navController.popBackStack()
+                    },
+
+                    onDownloadClick = { selectedDocument ->
+                        // Download integration will be added next.
+                    },
+
+                    onDeleted = {
+                        documentToView = null
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+
+        // DOCUMENT UPLOAD
+        composable(AppDestination.DOCUMENT_UPLOAD) {
+
+            val documentsEntry = remember {
+                navController.getBackStackEntry(AppDestination.DOCUMENTS)
+            }
+
+            val documentViewModel: DocumentViewModel =
+                hiltViewModel(documentsEntry)
+
+            DocumentUploadScreen(
+                viewModel = documentViewModel,
+
+                onBackClick = {
+                    navController.popBackStack()
+                },
+
+                onUploaded = {
+                    navController.popBackStack()
+                }
             )
         }
 

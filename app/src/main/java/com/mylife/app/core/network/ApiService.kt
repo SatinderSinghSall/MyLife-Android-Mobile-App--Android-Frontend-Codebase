@@ -56,6 +56,27 @@ import com.mylife.app.feature.devices.data.model.DeviceRegisterRequest
 import com.mylife.app.feature.devices.data.model.DeviceUpdateRequest
 import com.mylife.app.feature.devices.data.model.SessionDto
 
+import com.mylife.app.feature.notes.data.model.NoteCreateRequest
+import com.mylife.app.feature.notes.data.model.NoteDto
+import com.mylife.app.feature.notes.data.model.NoteListResponse
+
+import com.mylife.app.feature.journal.data.model.JournalCreateRequest
+import com.mylife.app.feature.journal.data.model.JournalDto
+import com.mylife.app.feature.journal.data.model.JournalListResponse
+
+import com.mylife.app.feature.documents.data.model.DocumentDto
+import com.mylife.app.feature.documents.data.model.DocumentListResponse
+import com.mylife.app.feature.documents.data.model.DocumentUploadResponse
+import com.mylife.app.feature.documents.data.model.DocumentDetailsResponse
+import com.mylife.app.feature.documents.data.model.DocumentDeleteResponse
+import com.mylife.app.feature.documents.data.model.DocumentUpdateRequest
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.ResponseBody
+import retrofit2.http.Multipart
+import retrofit2.http.Part
+import retrofit2.http.Streaming
+
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
@@ -525,4 +546,116 @@ interface ApiService {
     @DELETE("users/me/sessions")
     suspend fun logoutAllSessions():
             Response<DeviceApiResponse<Unit>>
+
+
+    // -----------------------------------------
+    // NOTES
+    // -----------------------------------------
+    @GET("notes/")
+    suspend fun getNotes(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("search") search: String? = null,
+        @Query("isPinned") isPinned: String? = null,
+        @Query("isArchived") isArchived: String? = null,
+        @Query("sort") sort: String = "-updatedAt"
+    ): Response<NoteListResponse>
+
+    @GET("notes/{id}")
+    suspend fun getNote(
+        @Path("id") id: String
+    ): Response<ApiResponse<NoteDto>>
+
+    @POST("notes/")
+    suspend fun createNote(
+        @Body request: NoteCreateRequest
+    ): Response<ApiResponse<NoteDto>>
+
+    @PATCH("notes/{id}")
+    suspend fun updateNote(
+        @Path("id") id: String,
+        @Body changes: JsonObject
+    ): Response<ApiResponse<NoteDto>>
+
+    @DELETE("notes/{id}")
+    suspend fun deleteNote(
+        @Path("id") id: String
+    ): Response<JsonElement>
+
+    // ---------------------------------------------------------
+// JOURNAL
+// ---------------------------------------------------------
+
+    @GET("journal/")
+    suspend fun getJournalEntries(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("search") search: String? = null,
+        @Query("mood") mood: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
+        @Query("sort") sort: String = "-entryDate"
+    ): Response<JournalListResponse>
+
+    @GET("journal/{id}")
+    suspend fun getJournalEntry(
+        @Path("id") id: String
+    ): Response<ApiResponse<JournalDto>>
+
+    @POST("journal/")
+    suspend fun createJournalEntry(
+        @Body request: JournalCreateRequest
+    ): Response<ApiResponse<JournalDto>>
+
+    @PATCH("journal/{id}")
+    suspend fun updateJournalEntry(
+        @Path("id") id: String,
+        @Body changes: JsonObject
+    ): Response<ApiResponse<JournalDto>>
+
+    @DELETE("journal/{id}")
+    suspend fun deleteJournalEntry(
+        @Path("id") id: String
+    ): Response<JsonElement>
+
+    // ----------------------------------------------------
+// DOCUMENTS
+// ----------------------------------------------------
+
+    @Multipart
+    @POST("documents/upload")
+    suspend fun uploadDocument(
+        @Part file: MultipartBody.Part,
+        @Part("category") category: RequestBody,
+        @Part("description") description: RequestBody
+    ): Response<DocumentUploadResponse>
+
+    @GET("documents/")
+    suspend fun getDocuments(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("category") category: String? = null
+    ): Response<DocumentListResponse>
+
+    @GET("documents/{id}")
+    suspend fun getDocumentDetails(
+        @Path("id") id: String
+    ): Response<DocumentDetailsResponse>
+
+    @PATCH("documents/{id}")
+    suspend fun updateDocument(
+        @Path("id") id: String,
+        @Body request: DocumentUpdateRequest
+    ): Response<DocumentDetailsResponse>
+
+    @Streaming
+    @GET("documents/{id}/download")
+    suspend fun downloadDocument(
+        @Path("id") id: String
+    ): Response<ResponseBody>
+
+    @DELETE("documents/{id}")
+    suspend fun deleteDocument(
+        @Path("id") id: String
+    ): Response<DocumentDeleteResponse>
 }
